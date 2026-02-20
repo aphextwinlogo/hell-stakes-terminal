@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>HELL-STAKES TERMINAL | 1000x DEGEN</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700;800&family=Inter:wght@400;900&display=swap');
+    
+            :root {
+                --neon-green: #00ff66;
+                --neon-red: #ff0033;
+                --neon-blue: #00f2ff;
+                --bg-dark: #020202;
+                --surface: #0a0a0c;
+                --border: #1a1a1e;
+            }
+    
+            body {
+                background-color: var(--bg-dark);
+                color: #d1d1d1;
+                font-family: 'JetBrains Mono', monospace;
+                overflow-x: hidden;
+                background-image: 
+                    linear-gradient(rgba(0, 255, 102, 0.02) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 255, 102, 0.02) 1px, transparent 1px);
+                background-size: 30px 30px;
+            }
+    
+            .mono { font-family: 'JetBrains Mono', monospace; }
+            .inter { font-family: 'Inter', sans-serif; }
+    
+            .terminal-border {
+                border: 1px solid var(--border);
+                background: var(--surface);
+                box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            }
+    
+            .price-up { color: var(--neon-green); text-shadow: 0 0 10px rgba(0, 255, 102, 0.4); }
+            .price-down { color: var(--neon-red); text-shadow: 0 0 10px rgba(255, 0, 51, 0.4); }
+    
+            .btn-long { background: var(--neon-green); color: black; font-weight: 800; transition: all 0.1s; }
+            .btn-short { background: var(--neon-red); color: white; font-weight: 800; transition: all 0.1s; }
+            .btn-long:hover, .btn-short:hover { filter: brightness(1.2); transform: translateY(-1px); box-shadow: 0 0 20px currentColor; }
+    
+            canvas { width: 100% !important; height: 380px !important; image-rendering: pixelated; }
+    
+            @keyframes crt-flicker {
+                0% { opacity: 0.99; } 5% { opacity: 0.95; } 10% { opacity: 0.99; } 100% { opacity: 1; }
+            }
+            .crt-effect { animation: crt-flicker 0.1s infinite; pointer-events: none; }
+    
+            .orderbook-row { transition: background 0.2s; font-size: 10px; }
+            .orderbook-row:hover { background: rgba(255,255,255,0.05); }
+    
+            .custom-scrollbar::-webkit-scrollbar { width: 3px; }
+            .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; }
+    
+            .glitch-text { font-weight: 900; letter-spacing: -1px; }
+    
+            .funding-timer { color: var(--neon-blue); font-size: 10px; }
+        </style>
+    </head>
+    <body class="p-2 select-none">
+    
+        <!-- Header / Stats -->
+        <div class="max-w-[1800px] mx-auto grid grid-cols-12 gap-2 mb-2">
+            <div class="col-span-12 md:col-span-3 terminal-border p-3 flex items-center justify-between">
+                <div>
+                    <h1 class="glitch-text text-xl italic text-white inter">HELL-STAKES.exe</h1>
+                    <p class="text-[9px] text-zinc-600 font-bold uppercase tracking-widest">Cross-Margin Trading Terminal</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-[8px] bg-red-900/30 text-red-500 px-2 py-0.5 rounded border border-red-500/30">1000X ENABLED</span>
+                </div>
+            </div>
+    
+            <div class="col-span-12 md:col-span-6 terminal-border p-3 flex justify-around items-center">
+                <div class="text-center">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Account Equity</p>
+                    <p id="total-balance" class="text-xl font-bold price-up">$10,000.00</p>
+                </div>
+                <div class="w-px h-8 bg-zinc-800"></div>
+                <div class="text-center">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Available Margin</p>
+                    <p id="cash" class="text-xl font-bold text-white">$10,000.00</p>
+                </div>
+                <div class="w-px h-8 bg-zinc-800"></div>
+                <div class="text-center">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Unrealized PNL</p>
+                    <p id="total-pnl" class="text-xl font-bold text-zinc-500">$0.00</p>
+                </div>
+            </div>
+    
+            <div class="col-span-12 md:col-span-3 terminal-border p-3 flex items-center justify-end gap-4">
+                <div class="text-right">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black">Funding Countdown</p>
+                    <p id="funding-timer" class="funding-timer mono">00:07:59</p>
+                </div>
+                <div class="w-10 h-10 rounded-full border-2 border-zinc-800 flex items-center justify-center text-zinc-600 font-black text-xs">
+                    CG
+                </div>
+            </div>
+        </div>
+    
+        <!-- Main Grid -->
+        <div class="max-w-[1800px] mx-auto grid grid-cols-12 gap-2">
+            
+            <!-- Market List (Left) -->
+            <div class="col-span-12 md:col-span-2 space-y-2">
+                <div class="terminal-border p-2">
+                    <p class="text-[9px] font-black text-zinc-600 uppercase mb-2 px-1">Global Tickers (Live)</p>
+                    <div id="market-list" class="space-y-0.5 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                        <!-- Tickers -->
+                    </div>
+                </div>
+                <div class="terminal-border p-3 bg-red-950/10">
+                    <p class="text-[9px] font-black text-red-500 uppercase mb-1">Risk Warning</p>
+                    <p class="text-[8px] leading-tight text-zinc-500 italic">High leverage trading carries extreme risk of instantaneous capital wipeout.</p>
+                </div>
+            </div>
+    
+            <!-- Chart & Orderbook (Center) -->
+            <div class="col-span-12 md:col-span-7 space-y-2">
+                <div class="grid grid-cols-12 gap-2">
+                    <!-- Chart Area -->
+                    <div class="col-span-12 lg:col-span-9 terminal-border p-4 relative">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center gap-3">
+                                <span id="active-icon" class="text-2xl">☀️</span>
+                                <div>
+                                    <h2 id="active-name" class="text-lg font-black text-white inter uppercase">Solana</h2>
+                                    <p id="active-symbol" class="text-[9px] text-zinc-500 font-bold">SOLUSDT PERP</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p id="active-price" class="text-2xl font-black mono tracking-tighter">---</p>
+                                <p id="active-change" class="text-[10px] font-bold">---</p>
+                            </div>
+                        </div>
+                        <canvas id="priceChart"></canvas>
+                    </div>
+    
+                    <!-- Order Book -->
+                    <div class="col-span-12 lg:col-span-3 terminal-border p-2 flex flex-col h-[480px]">
+                        <p class="text-[9px] font-black text-zinc-600 uppercase mb-2">Order Book</p>
+                        <div id="orderbook-asks" class="flex-1 overflow-hidden flex flex-col justify-end text-red-500"></div>
+                        <div id="orderbook-spread" class="py-2 my-1 border-y border-zinc-800 text-center font-bold text-xs text-zinc-400 mono">---</div>
+                        <div id="orderbook-bids" class="flex-1 overflow-hidden text-green-500"></div>
+                    </div>
+                </div>
+    
+                <!-- Position Management -->
+                <div class="grid grid-cols-12 gap-2">
+                    <!-- Trade Panel -->
+                    <div class="col-span-12 lg:col-span-5 terminal-border p-4">
+                        <div class="flex justify-between text-[9px] font-black text-zinc-500 mb-2 uppercase">
+                            <span>Execution</span>
+                            <span>Leverage: <span class="text-neon-blue" id="lev-val">100</span>x</span>
+                        </div>
+                        <input type="range" id="lev-slider" min="1" max="1000" value="100" class="w-full h-1 bg-zinc-800 appearance-none rounded cursor-pointer accent-sky-500 mb-4">
+                        
+                        <div class="relative mb-4">
+                            <input type="number" id="trade-amount" placeholder="0.00" class="w-full bg-black border border-zinc-800 p-3 text-lg font-black mono outline-none focus:border-zinc-500">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600 text-xs font-bold">USDT</span>
+                        </div>
+    
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-long" class="btn-long py-4 rounded uppercase text-xs">Market Long</button>
+                            <button id="btn-short" class="btn-short py-4 rounded uppercase text-xs">Market Short</button>
+                        </div>
+                        <p class="text-[8px] text-center mt-2 text-zinc-600">Est. Fee: 0.1% | Spread Slippage Applied</p>
+                    </div>
+    
+                    <!-- Open Positions -->
+                    <div class="col-span-12 lg:col-span-7 terminal-border p-4">
+                        <p class="text-[9px] font-black text-zinc-600 uppercase mb-3 tracking-widest">Active Position</p>
+                        <div id="pos-container">
+                            <p class="text-[10px] text-zinc-700 italic text-center py-8">No active exposure found in database.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    
+            <!-- Right Side: REKT Feed & Depth -->
+            <div class="col-span-12 md:col-span-3 space-y-2">
+                <div class="terminal-border p-4 h-[300px] flex flex-col">
+                    <p class="text-[9px] font-black text-zinc-600 uppercase mb-4">Market Depth</p>
+                    <div id="depth-visual" class="flex-1 flex flex-col gap-1">
+                        <div class="bg-red-500/20 h-1/2 rounded border-r-4 border-red-500" style="width: 80%"></div>
+                        <div class="bg-green-500/20 h-1/2 rounded border-r-4 border-green-500" style="width: 60%"></div>
+                    </div>
+                    <div class="flex justify-between text-[8px] mt-2 font-bold uppercase text-zinc-500">
+                        <span>Ask Depth: 8.2M</span>
+                        <span>Bid Depth: 6.1M</span>
+                    </div>
+                </div>
+    
+                <div class="terminal-border p-4 h-[350px] flex flex-col bg-red-950/5">
+                    <p class="text-[9px] font-black text-red-600 uppercase mb-4 tracking-tighter">Global Liquidation Tape</p>
+                    <div id="liq-tape" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 font-mono text-[9px]">
+                        <!-- Liq logs -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+        <script>
+            // --- REAL-TIME MARKET CONFIG ---
+            const config = {
+                symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'PEPEUSDT', 'DOGEUSDT', 'WIFUSDT'],
+                fee: 0.001, // 0.1% Taker Fee
+                fundingInterval: 10000, // 10 seconds for sim
+                spreadRange: 0.0008, // 0.08% spread
+            };
+    
+            const gameState = {
+                cash: 10000,
+                equity: 10000,
+                activeSymbol: 'SOLUSDT',
+                leverage: 100,
+                markets: {}, // Will store live data
+                position: null, // Only one position for "Degen" focus
+                lastTick: Date.now()
+            };
+    
+            const canvas = document.getElementById('priceChart');
+            const ctx = canvas.getContext('2d');
+            let chartW, chartH;
+    
+            // --- CORE INITIALIZATION ---
+            async function init() {
+                // Setup Markets
+                config.symbols.forEach(s => {
+                    gameState.markets[s] = {
+                        symbol: s,
+                        price: 0,
+                        history: [],
+                        change: 0,
+                        bid: 0,
+                        ask: 0
+                    };
+                });
+    
+                // Start Fetching Real Prices
+                fetchPrices();
+                setInterval(fetchPrices, 2000); // Poll real prices
+                setInterval(engineTick, 100);   // High-speed UI/Sim tick
+                setInterval(fundingTick, config.fundingInterval);
+    
+                window.addEventListener('resize', resizeCanvas);
+                resizeCanvas();
+    
+                // UI Listeners
+                document.getElementById('lev-slider').oninput = (e) => {
+                    gameState.leverage = parseInt(e.target.value);
+                    document.getElementById('lev-val').innerText = gameState.leverage;
+                };
+    
+                document.getElementById('btn-long').onclick = () => openTrade('long');
+                document.getElementById('btn-short').onclick = () => openTrade('short');
+    
+                renderMarketList();
+            }
+    
+            async function fetchPrices() {
+                try {
+                    // Fetching from Binance Public API
+                    const resp = await fetch(`https://api.binance.com/api/v3/ticker/price`);
+                    const data = await resp.json();
+                    
+                    data.forEach(item => {
+                        if (gameState.markets[item.symbol]) {
+                            const newPrice = parseFloat(item.price);
+                            const m = gameState.markets[item.symbol];
+                            
+                            // Seed history if empty
+                            if (m.history.length === 0) {
+                                for(let i=0; i<60; i++) m.history.push(newPrice);
+                            }
+                            
+                            m.price = newPrice;
+                            m.ask = newPrice * (1 + (config.spreadRange / 2));
+                            m.bid = newPrice * (1 - (config.spreadRange / 2));
+                        }
+                    });
+                } catch (e) {
+                    console.warn("API throttle or offline. Simulating...");
+                }
+            }
+    
+            function engineTick() {
+                // Add high-frequency jitter to prices for degen feel
+                Object.values(gameState.markets).forEach(m => {
+                    if (m.price === 0) return;
+                    const jitter = (Math.random() - 0.5) * (m.price * 0.0002);
+                    m.price += jitter;
+                    m.ask = m.price * (1 + (config.spreadRange / 2));
+                    m.bid = m.price * (1 - (config.spreadRange / 2));
+    
+                    m.history.push(m.price);
+                    if (m.history.length > 60) m.history.shift();
+                });
+    
+                checkLiquidation();
+                updateUI();
+                drawChart();
+                renderOrderBook();
+            }
+    
+            function fundingTick() {
+                if (gameState.position) {
+                    const fee = (gameState.position.notional * 0.0001); // 0.01% funding
+                    gameState.cash -= fee;
+                    addLiquidationTape(`FUNDING: Charged $${fee.toFixed(2)} on open pos.`, 'SYSTEM');
+                }
+            }
+    
+            // --- TRADING ENGINE ---
+            function openTrade(side) {
+                if (gameState.position) return alert("CLOSE CURRENT POSITION FIRST.");
+                
+                const market = gameState.markets[gameState.activeSymbol];
+                const marginAmount = parseFloat(document.getElementById('trade-amount').value);
+                
+                if (isNaN(marginAmount) || marginAmount <= 0) return;
+                if (marginAmount > gameState.cash) return alert("MARGIN INSUFFICIENT.");
+    
+                const entryPrice = side === 'long' ? market.ask : market.bid;
+                const notional = marginAmount * gameState.leverage;
+                const fee = notional * config.fee;
+    
+                gameState.cash -= (marginAmount + fee);
+                
+                gameState.position = {
+                    symbol: gameState.activeSymbol,
+                    side: side,
+                    entry: entryPrice,
+                    margin: marginAmount,
+                    leverage: gameState.leverage,
+                    notional: notional,
+                    qty: notional / entryPrice
+                };
+    
+                addLiquidationTape(`OPENED ${side.toUpperCase()} ${gameState.leverage}x ${gameState.activeSymbol}`, 'TRADE');
+            }
+    
+            function closeTrade() {
+                if (!gameState.position) return;
+                const m = gameState.markets[gameState.position.symbol];
+                const exitPrice = gameState.position.side === 'long' ? m.bid : m.ask;
+                
+                const pnl = calculatePNL(gameState.position, exitPrice);
+                const fee = gameState.position.notional * config.fee;
+                
+                gameState.cash += (gameState.position.margin + pnl - fee);
+                gameState.position = null;
+                updateUI();
+            }
+    
+            function calculatePNL(pos, currentPrice) {
+                const diff = currentPrice - pos.entry;
+                const pnl = pos.qty * diff;
+                return pos.side === 'long' ? pnl : -pnl;
+            }
+    
+            function checkLiquidation() {
+                if (!gameState.position) return;
+                const m = gameState.markets[gameState.position.symbol];
+                const pnl = calculatePNL(gameState.position, m.price);
+                
+                // If margin drops below 10% of initial (maintenance)
+                if (gameState.position.margin + pnl <= (gameState.position.margin * 0.1)) {
+                    addLiquidationTape(`LIQUIDATED ${gameState.position.side.toUpperCase()} ${gameState.position.symbol} at $${m.price.toFixed(2)}`, 'REKT');
+                    gameState.position = null;
+                }
+            }
+    
+            // --- UI & RENDERING ---
+            function updateUI() {
+                const m = gameState.markets[gameState.activeSymbol];
+                if (!m || m.price === 0) return;
+    
+                // Stats
+                let unrealized = 0;
+                if (gameState.position) {
+                    unrealized = calculatePNL(gameState.position, gameState.markets[gameState.position.symbol].price);
+                }
+                
+                gameState.equity = gameState.cash + unrealized + (gameState.position ? gameState.position.margin : 0);
+                
+                document.getElementById('total-balance').innerText = formatUSD(gameState.equity);
+                document.getElementById('cash').innerText = formatUSD(gameState.cash);
+                
+                const pnlEl = document.getElementById('total-pnl');
+                pnlEl.innerText = (unrealized >= 0 ? '+' : '') + formatUSD(unrealized);
+                pnlEl.className = `text-xl font-bold ${unrealized >= 0 ? 'price-up' : 'price-down'}`;
+    
+                // Active Symbol
+                document.getElementById('active-price').innerText = m.price.toFixed(m.price < 1 ? 6 : 2);
+                document.getElementById('active-price').className = `text-2xl font-black mono tracking-tighter ${Math.random() > 0.5 ? 'price-up' : 'price-down'}`;
+    
+                renderPosition();
+            }
+    
+            function renderPosition() {
+                const container = document.getElementById('pos-container');
+                if (!gameState.position) {
+                    container.innerHTML = `<p class="text-[10px] text-zinc-700 italic text-center py-8">No active exposure found in database.</p>`;
+                    return;
+                }
+    
+                const pos = gameState.position;
+                const m = gameState.markets[pos.symbol];
+                const pnl = calculatePNL(pos, m.price);
+                const roe = (pnl / pos.margin) * 100;
+    
+                container.innerHTML = `
+                    <div class="flex flex-col gap-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[8px] font-bold ${pos.side === 'long' ? 'bg-green-500 text-black' : 'bg-red-500 text-white'}">${pos.side.toUpperCase()}</span>
+                                <span class="text-xs font-bold text-white">${pos.symbol} ${pos.leverage}x</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-black ${pnl >= 0 ? 'text-green-500' : 'text-red-500'}">${roe.toFixed(2)}%</p>
+                                <p class="text-[9px] text-zinc-500">${formatUSD(pnl)}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-[9px] bg-black/40 p-2 border border-zinc-900">
+                            <div>
+                                <p class="text-zinc-600 font-bold uppercase">Size (USDT)</p>
+                                <p class="text-white mono">${formatUSD(pos.notional)}</p>
+                            </div>
+                            <div>
+                                <p class="text-zinc-600 font-bold uppercase">Entry Price</p>
+                                <p class="text-zinc-400 mono">${pos.entry.toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <button onclick="closeTrade()" class="w-full py-2 bg-zinc-800 hover:bg-zinc-700 text-white text-[9px] font-black uppercase tracking-widest border border-zinc-700">Market Exit</button>
+                    </div>
+                `;
+            }
+    
+            function renderMarketList() {
+                const list = document.getElementById('market-list');
+                list.innerHTML = '';
+                config.symbols.forEach(s => {
+                    const row = document.createElement('div');
+                    row.className = `p-2 flex justify-between items-center cursor-pointer border-r-2 hover:bg-zinc-900 transition-all ${gameState.activeSymbol === s ? 'border-green-500 bg-zinc-900/50' : 'border-transparent'}`;
+                    row.onclick = () => { 
+                        gameState.activeSymbol = s; 
+                        renderMarketList(); 
+                    };
+                    row.innerHTML = `
+                        <span class="text-[10px] font-black tracking-tighter">${s}</span>
+                        <span id="list-price-${s}" class="text-[9px] mono text-zinc-500">---</span>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+    
+            function renderOrderBook() {
+                const m = gameState.markets[gameState.activeSymbol];
+                if (!m || m.price === 0) return;
+    
+                const askDiv = document.getElementById('orderbook-asks');
+                const bidDiv = document.getElementById('orderbook-bids');
+                
+                let askHTML = '';
+                for (let i = 5; i > 0; i--) {
+                    const p = m.ask * (1 + (i * 0.0001));
+                    const size = (Math.random() * 2).toFixed(2);
+                    askHTML += `<div class="flex justify-between orderbook-row px-1"><span>${p.toFixed(2)}</span><span>${size}</span></div>`;
+                }
+                askDiv.innerHTML = askHTML;
+    
+                let bidHTML = '';
+                for (let i = 1; i <= 5; i++) {
+                    const p = m.bid * (1 - (i * 0.0001));
+                    const size = (Math.random() * 2).toFixed(2);
+                    bidHTML += `<div class="flex justify-between orderbook-row px-1"><span>${p.toFixed(2)}</span><span>${size}</span></div>`;
+                }
+                bidDiv.innerHTML = bidHTML;
+    
+                document.getElementById('orderbook-spread').innerText = m.price.toFixed(2);
+            }
+    
+            function addLiquidationTape(msg, type) {
+                const tape = document.getElementById('liq-tape');
+                const item = document.createElement('div');
+                item.className = "p-1.5 border-b border-zinc-900 bg-black/20 flex gap-2 items-start";
+                const color = type === 'REKT' ? 'text-red-500' : (type === 'TRADE' ? 'text-neon-blue' : 'text-zinc-500');
+                item.innerHTML = `
+                    <span class="font-bold ${color}">[${type}]</span>
+                    <span class="text-zinc-400">${msg}</span>
+                `;
+                tape.prepend(item);
+                if (tape.children.length > 50) tape.removeChild(tape.lastChild);
+            }
+    
+            function formatUSD(v) { return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v); }
+    
+            function drawChart() {
+                const m = gameState.markets[gameState.activeSymbol];
+                const history = m.history;
+                if (history.length < 2) return;
+    
+                ctx.clearRect(0, 0, chartW, chartH);
+                const min = Math.min(...history) * 0.999;
+                const max = Math.max(...history) * 1.001;
+                const range = max - min;
+    
+                ctx.strokeStyle = '#111';
+                ctx.lineWidth = 1;
+                for(let i=1; i<5; i++) {
+                    let y = (i/5) * chartH;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+                }
+    
+                ctx.beginPath();
+                ctx.strokeStyle = history[history.length-1] >= history[0] ? '#00ff66' : '#ff0033';
+                ctx.lineWidth = 2;
+                history.forEach((p, i) => {
+                    let x = (i / (history.length-1)) * chartW;
+                    let y = chartH - ((p - min) / range) * chartH;
+                    if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            }
+    
+            function resizeCanvas() {
+                chartW = canvas.clientWidth; chartH = canvas.clientHeight;
+                canvas.width = chartW; canvas.height = chartH;
+            }
+    
+            init();
+        </script>
+    </body>
+    </html>
+    
